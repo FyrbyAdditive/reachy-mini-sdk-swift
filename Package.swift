@@ -1,0 +1,36 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "reachy-mini-sdk-swift",
+    platforms: [
+        .macOS(.v14)
+    ],
+    products: [
+        .library(name: "RMMath", targets: ["RMMath"]),
+        .library(name: "ReachyMiniAssets", targets: ["ReachyMiniAssets"]),
+    ],
+    targets: [
+        // MARK: - Pure math (SE(3), quaternions, least squares)
+        .target(name: "RMMath"),
+        .testTarget(
+            name: "RMMathTests",
+            dependencies: ["RMMath"]
+        ),
+
+        // MARK: - Vendored upstream assets (see VENDORED.md)
+        .target(
+            name: "ReachyMiniAssets",
+            resources: [
+                .copy("Resources/kinematics_data.json"),
+                .copy("Resources/config"),
+                .copy("Resources/sounds"),
+                .copy("Resources/descriptions"),
+            ]
+        ),
+        .testTarget(
+            name: "ReachyMiniAssetsTests",
+            dependencies: ["ReachyMiniAssets"]
+        ),
+    ]
+)
