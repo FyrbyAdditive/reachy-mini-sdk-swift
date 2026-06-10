@@ -18,6 +18,13 @@ let package = Package(
             dependencies: ["RMMath"]
         ),
 
+        // MARK: - Dynamixel Protocol 2.0 wire codec + XL330 (port of rustypot)
+        .target(name: "DynamixelProtocol"),
+        .testTarget(
+            name: "DynamixelProtocolTests",
+            dependencies: ["DynamixelProtocol"]
+        ),
+
         // MARK: - Vendored upstream assets (see VENDORED.md)
         .target(
             name: "ReachyMiniAssets",
