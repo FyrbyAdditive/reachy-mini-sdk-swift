@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reachy2-mini-sdk-swift}",
+            "name": "Debug reachy-mini-daemon",
+            "target": "reachy-mini-daemon",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug reachy-mini-daemon"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reachy2-mini-sdk-swift}",
+            "name": "Release reachy-mini-daemon",
+            "target": "reachy-mini-daemon",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release reachy-mini-daemon"
+        }
+    ]
+}

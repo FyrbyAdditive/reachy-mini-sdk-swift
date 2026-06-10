@@ -145,7 +145,14 @@ var mujocoTargets: [Target] {
         ),
         .testTarget(
             name: "SimGauntletTests",
-            dependencies: ["MuJoCoBackend", "ReachyMiniKit", "ReachyMiniMotion", "ReachyMiniAssets"],
+            dependencies: [
+                "MuJoCoBackend", "ReachyMiniKit", "ReachyMiniKinematics",
+                "ReachyMiniMotion", "ReachyMiniAssets",
+            ],
+            resources: [
+                .copy("Resources/amazed1.json"),
+                .copy("Resources/attentive1.json"),
+            ],
             swiftSettings: [
                 .unsafeFlags(["-Xcc", "-I\(mujocoDir)/include"])
             ],
