@@ -39,6 +39,16 @@ let package = Package(
             ]
         ),
 
+        // MARK: - WS protocol messages (port of io/protocol.py)
+        .target(name: "ReachyMiniProtocol"),
+        .testTarget(
+            name: "ReachyMiniProtocolTests",
+            dependencies: ["ReachyMiniProtocol"],
+            resources: [
+                .copy("Resources/protocol_fixtures.jsonl")
+            ]
+        ),
+
         // MARK: - Vendored upstream assets (see VENDORED.md)
         .target(
             name: "ReachyMiniAssets",
