@@ -49,6 +49,19 @@ let package = Package(
             ]
         ),
 
+        // MARK: - Motion primitives (port of motion/ + utils/interpolation.py)
+        .target(
+            name: "ReachyMiniMotion",
+            dependencies: ["RMMath", "ReachyMiniProtocol"]
+        ),
+        .testTarget(
+            name: "ReachyMiniMotionTests",
+            dependencies: ["ReachyMiniMotion"],
+            resources: [
+                .copy("Resources/motion_goldens.json")
+            ]
+        ),
+
         // MARK: - Vendored upstream assets (see VENDORED.md)
         .target(
             name: "ReachyMiniAssets",
