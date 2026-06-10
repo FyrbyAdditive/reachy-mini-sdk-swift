@@ -9,6 +9,13 @@ let package = Package(
     products: [
         .library(name: "RMMath", targets: ["RMMath"]),
         .library(name: "ReachyMiniAssets", targets: ["ReachyMiniAssets"]),
+        .library(name: "ReachyMiniDaemon", targets: ["ReachyMiniDaemon"]),
+        .executable(name: "reachy-mini-daemon", targets: ["reachy-mini-daemon"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.5.0"),
+        .package(url: "https://github.com/hummingbird-project/hummingbird-websocket.git", from: "2.2.0"),
+        .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.5.0"),
     ],
     targets: [
         // MARK: - Pure math (SE(3), quaternions, least squares)
@@ -59,6 +66,31 @@ let package = Package(
             dependencies: ["ReachyMiniMotion"],
             resources: [
                 .copy("Resources/motion_goldens.json")
+            ]
+        ),
+
+        // MARK: - Daemon core (port of daemon/ + io/ws_server.py)
+        .target(
+            name: "ReachyMiniDaemon",
+            dependencies: [
+                "RMMath",
+                "ReachyMiniAssets",
+                "ReachyMiniKinematics",
+                "ReachyMiniMotion",
+                "ReachyMiniProtocol",
+                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(name: "HummingbirdWebSocket", package: "hummingbird-websocket"),
+            ]
+        ),
+        .testTarget(
+            name: "ReachyMiniDaemonTests",
+            dependencies: ["ReachyMiniDaemon"]
+        ),
+        .executableTarget(
+            name: "reachy-mini-daemon",
+            dependencies: [
+                "ReachyMiniDaemon",
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
         ),
 

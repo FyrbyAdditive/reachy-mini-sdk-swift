@@ -24,7 +24,15 @@ public struct RecordedMove: MoveProtocol {
     let trajectory: [RecordedFrame]
     /// Mean frame interval: (t_last - t_first) / count (upstream formula).
     public let dt: Double
-    public let soundPath: URL?
+    public private(set) var soundPath: URL?
+
+    /// Copy with a different sound path (upstream mutates the private
+    /// `_sound_path` attribute when attaching uploaded audio).
+    public func replacingSoundPath(_ url: URL?) -> RecordedMove {
+        var copy = self
+        copy.soundPath = url
+        return copy
+    }
 
     public var duration: Double {
         Double(trajectory.count) * dt
