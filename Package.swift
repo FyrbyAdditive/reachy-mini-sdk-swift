@@ -94,6 +94,16 @@ let package = Package(
             ]
         ),
 
+        // MARK: - SDK client (port of reachy_mini.py + io/ws_client.py)
+        .target(
+            name: "ReachyMiniKit",
+            dependencies: ["RMMath", "ReachyMiniProtocol"]
+        ),
+        .testTarget(
+            name: "ReachyMiniKitTests",
+            dependencies: ["ReachyMiniKit", "ReachyMiniDaemon", "ReachyMiniMotion"]
+        ),
+
         // MARK: - Vendored upstream assets (see VENDORED.md)
         .target(
             name: "ReachyMiniAssets",
