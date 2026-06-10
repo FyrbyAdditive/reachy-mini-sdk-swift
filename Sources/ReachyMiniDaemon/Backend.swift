@@ -70,12 +70,12 @@ open class Backend: @unchecked Sendable {
     /// Version string reported by get_version.
     public static let daemonVersion = "0.1.0-swift"
 
-    let logger = Log(category: "backend")
+    public let logger = Log(category: "backend")
 
     public let headKinematics: AnalyticalKinematics
 
     // Lifecycle flags (threading.Event equivalents).
-    let shouldStop = AtomicFlag()
+    public let shouldStop = AtomicFlag()
     public let ready = AtomicFlag()
     var isShuttingDown: Bool {
         get { state.withLock { $0.isShuttingDown } }
@@ -345,6 +345,41 @@ open class Backend: @unchecked Sendable {
 
     public var currentAntennaPositionsIfSet: [Double]? {
         state.withLock { $0.currentAntennaJointPositions }
+    }
+
+    // MARK: - Cross-module subclass support (MuJoCo backend lives in its own
+    // target so the base library builds without libmujoco)
+
+    /// Current target joint commands (head 7, antennas 2), as set by the
+    /// command pipeline / IK.
+    public func targetJointSnapshot() -> (head: [Double]?, antennas: [Double]?) {
+        state.withLock { ($0.targetHeadJointPositions, $0.targetAntennaJointPositions) }
+    }
+
+    /// Whether a new pose target is waiting for IK this tick.
+    public var isIKRequired: Bool {
+        state.withLock { $0.ikRequired }
+    }
+
+    /// Replace the FK-computed current pose with backend ground truth
+    /// (the MuJoCo backend publishes the sim's site pose, like upstream).
+    public func overrideCurrentHeadPose(_ pose: Matrix4) {
+        state.withLock { $0.currentHeadPose = pose }
+    }
+
+    /// Publish the 50 Hz state pair (joints + head pose) and mark ready —
+    /// the shared tail of every backend's control tick.
+    public func publishStateTick(headJoints: [Double], antennas: [Double]) {
+        if let jointsPub = jointPositionsPublisher, let posePub = posePublisher {
+            if !isShuttingDown {
+                jointsPub.put(.jointPositions(JointPositionsMsg(
+                    headJointPositions: headJoints,
+                    antennasJointPositions: antennas
+                )))
+                posePub.put(.headPose(HeadPoseMsg(headPose: getPresentHeadPose().rowMajor)))
+            }
+        }
+        ready.set()
     }
 
     /// Port of `update_head_kinematics_model`: FK from joints to head pose.
@@ -658,22 +693,26 @@ public final class Mutex<State>: @unchecked Sendable {
     }
 }
 
-struct Log {
-    let category: String
+public struct Log: Sendable {
+    public let category: String
 
-    func debug(_ message: String) {
+    public init(category: String) {
+        self.category = category
+    }
+
+    public func debug(_ message: String) {
         log("DEBUG", message)
     }
 
-    func info(_ message: String) {
+    public func info(_ message: String) {
         log("INFO", message)
     }
 
-    func warning(_ message: String) {
+    public func warning(_ message: String) {
         log("WARNING", message)
     }
 
-    func error(_ message: String) {
+    public func error(_ message: String) {
         log("ERROR", message)
     }
 

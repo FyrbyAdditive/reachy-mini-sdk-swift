@@ -1,5 +1,12 @@
 // swift-tools-version: 6.0
+import Foundation
 import PackageDescription
+
+// MuJoCo targets are enabled when Scripts/setup_mujoco.sh has staged the
+// library (gives the Swift sim the exact libmujoco 3.3.0 the Python daemon
+// uses). Without it, the base package still builds and tests green.
+let mujocoDir = "\(Context.packageDirectory)/.mujoco"
+let hasMuJoCo = FileManager.default.fileExists(atPath: "\(mujocoDir)/libmujoco.3.3.0.dylib")
 
 let package = Package(
     name: "reachy-mini-sdk-swift",
@@ -91,7 +98,8 @@ let package = Package(
             dependencies: [
                 "ReachyMiniDaemon",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
-            ]
+            ] + (hasMuJoCo ? ["MuJoCoBackend"] : []),
+            swiftSettings: hasMuJoCo ? [.define("HAS_MUJOCO")] : []
         ),
 
         // MARK: - SDK client (port of reachy_mini.py + io/ws_client.py)
@@ -118,5 +126,32 @@ let package = Package(
             name: "ReachyMiniAssetsTests",
             dependencies: ["ReachyMiniAssets"]
         ),
-    ]
+    ] + mujocoTargets
 )
+
+var mujocoTargets: [Target] {
+    guard hasMuJoCo else { return [] }
+    return [
+        .systemLibrary(name: "CMuJoCo", path: "Sources/CMuJoCo"),
+        .target(
+            name: "MuJoCoBackend",
+            dependencies: ["CMuJoCo", "RMMath", "ReachyMiniAssets", "ReachyMiniDaemon", "ReachyMiniProtocol"],
+            swiftSettings: [
+                .unsafeFlags(["-Xcc", "-I\(mujocoDir)/include"])
+            ],
+            linkerSettings: [
+                .unsafeFlags(["-L\(mujocoDir)", "-Xlinker", "-rpath", "-Xlinker", mujocoDir])
+            ]
+        ),
+        .testTarget(
+            name: "SimGauntletTests",
+            dependencies: ["MuJoCoBackend", "ReachyMiniKit", "ReachyMiniMotion", "ReachyMiniAssets"],
+            swiftSettings: [
+                .unsafeFlags(["-Xcc", "-I\(mujocoDir)/include"])
+            ],
+            linkerSettings: [
+                .unsafeFlags(["-L\(mujocoDir)", "-Xlinker", "-rpath", "-Xlinker", mujocoDir])
+            ]
+        ),
+    ]
+}

@@ -1,0 +1,5 @@
+module CMuJoCo {
+    header "shim.h"
+    link "mujoco.3.3.0"
+    export *
+}

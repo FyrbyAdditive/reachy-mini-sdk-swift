@@ -1,6 +1,9 @@
 import ArgumentParser
 import Foundation
 import ReachyMiniDaemon
+#if HAS_MUJOCO
+import MuJoCoBackend
+#endif
 
 @main
 struct DaemonCLI: AsyncParsableCommand {
@@ -27,14 +30,19 @@ struct DaemonCLI: AsyncParsableCommand {
     @Flag(name: .customLong("no-goto-sleep-on-stop"), help: "Skip the goto-sleep sequence on shutdown.")
     var noGotoSleepOnStop = false
 
+    @Option(help: "MuJoCo scene name (with --sim).")
+    var scene: String = "empty"
+
     func run() async throws {
         let backend: Backend
-        if mockupSim || !sim {
-            // Default to mockup until the robot backend lands; --sim selects
-            // MuJoCo (added with the MuJoCo backend phase).
-            backend = try MockupSimBackend()
+        if sim {
+            #if HAS_MUJOCO
+            backend = try MuJoCoBackend(scene: scene)
+            #else
+            throw ValidationError("--sim requires the MuJoCo library; run Scripts/setup_mujoco.sh and rebuild")
+            #endif
         } else {
-            throw ValidationError("--sim is not available yet in this build; use --mockup")
+            backend = try MockupSimBackend()
         }
 
         let daemon = ReachyMiniDaemon(

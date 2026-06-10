@@ -8,3 +8,4 @@ DerivedData/
 /artifacts
 /.venv
 __pycache__/
+.mujoco/
