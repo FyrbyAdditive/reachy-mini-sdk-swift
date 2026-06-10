@@ -25,6 +25,20 @@ let package = Package(
             dependencies: ["DynamixelProtocol"]
         ),
 
+        // MARK: - Analytical Stewart-platform kinematics (port of rmkin)
+        .target(
+            name: "ReachyMiniKinematics",
+            dependencies: ["RMMath"]
+        ),
+        .testTarget(
+            name: "ReachyMiniKinematicsTests",
+            dependencies: ["ReachyMiniKinematics", "ReachyMiniAssets"],
+            resources: [
+                .copy("Resources/motors.json"),
+                .copy("Resources/kinematics_goldens.jsonl"),
+            ]
+        ),
+
         // MARK: - Vendored upstream assets (see VENDORED.md)
         .target(
             name: "ReachyMiniAssets",
