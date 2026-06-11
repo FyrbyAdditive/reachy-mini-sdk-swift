@@ -137,10 +137,16 @@ let package = Package(
             swiftSettings: hasMuJoCo ? [.define("HAS_MUJOCO")] : []
         ),
 
-        // MARK: - Media part 1: sound, volume, camera math, wobbler DSP
+        // MARK: - Media: sound, volume, camera, wobbler DSP, signaling
         .target(
             name: "ReachyMiniMedia",
-            dependencies: ["ReachyMiniAssets", "ReachyMiniDaemon"]
+            dependencies: [
+                "ReachyMiniAssets",
+                "ReachyMiniDaemon",
+                "ReachyMiniProtocol",
+                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(name: "HummingbirdWebSocket", package: "hummingbird-websocket"),
+            ]
         ),
         .testTarget(
             name: "ReachyMiniMediaTests",

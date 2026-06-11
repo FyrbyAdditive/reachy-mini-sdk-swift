@@ -90,6 +90,17 @@ struct DaemonCLI: AsyncParsableCommand {
         let server = DaemonServer(daemon: daemon, host: host, port: port)
         let gotoSleepOnStop = !noGotoSleepOnStop
 
+        // Local signaling endpoint (ws://127.0.0.1:8443) for LAN WebRTC
+        // clients; runs alongside the SDK server while media is enabled.
+        var signalingTask: Task<Void, Error>?
+        if !noMedia {
+            let signaling = SignalingServer()
+            signalingTask = Task {
+                try await signaling.run()
+            }
+        }
+        defer { signalingTask?.cancel() }
+
         // Graceful Ctrl-C: stop the daemon (optionally sleeping) then exit.
         signal(SIGINT, SIG_IGN)
         let sigintSource = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
