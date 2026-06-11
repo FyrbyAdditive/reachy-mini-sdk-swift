@@ -102,6 +102,14 @@ let package = Package(
             swiftSettings: hasMuJoCo ? [.define("HAS_MUJOCO")] : []
         ),
 
+        .executableTarget(
+            name: "cross-test-client",
+            dependencies: [
+                "ReachyMiniKit", "RMMath", "ReachyMiniProtocol",
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+            ]
+        ),
+
         // MARK: - SDK client (port of reachy_mini.py + io/ws_client.py)
         .target(
             name: "ReachyMiniKit",

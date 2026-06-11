@@ -19,6 +19,26 @@
             "target": "reachy-mini-daemon",
             "configuration": "release",
             "preLaunchTask": "swift: Build Release reachy-mini-daemon"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reachy2-mini-sdk-swift}",
+            "name": "Debug cross-test-client",
+            "target": "cross-test-client",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug cross-test-client"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reachy2-mini-sdk-swift}",
+            "name": "Release cross-test-client",
+            "target": "cross-test-client",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release cross-test-client"
         }
     ]
 }
