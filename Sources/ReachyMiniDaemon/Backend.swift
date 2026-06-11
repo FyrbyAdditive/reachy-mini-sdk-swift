@@ -42,6 +42,15 @@ public protocol MediaServing: AnyObject, Sendable {
     func disableWobbling()
 }
 
+/// System volume control (port of the VolumeControl singleton contract:
+/// 0-100 scale, getters return -1 on failure, setters return success).
+public protocol VolumeControlling: AnyObject, Sendable {
+    func getOutputVolume() -> Int
+    @discardableResult func setOutputVolume(_ volume: Int) -> Bool
+    func getInputVolume() -> Int
+    @discardableResult func setInputVolume(_ volume: Int) -> Bool
+}
+
 public typealias SpeechOffsets = (x: Double, y: Double, z: Double, roll: Double, pitch: Double, yaw: Double)
 
 public typealias SendResponse = @Sendable ([String: JSONValue]) -> Void
@@ -150,6 +159,7 @@ open class Backend: @unchecked Sendable {
 
     // Media + broadcast hooks.
     public weak var mediaServer: (any MediaServing)?
+    public var volumeControl: (any VolumeControlling)?
     var wsBroadcastCallback: (@Sendable (String) -> Void)?
     public var restartDaemonCallback: (@Sendable () -> Void)?
 

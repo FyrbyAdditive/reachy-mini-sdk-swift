@@ -119,9 +119,23 @@ let package = Package(
             name: "reachy-mini-daemon",
             dependencies: [
                 "ReachyMiniDaemon",
+                "ReachyMiniMedia",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ] + (hasMuJoCo ? ["MuJoCoBackend"] : []),
             swiftSettings: hasMuJoCo ? [.define("HAS_MUJOCO")] : []
+        ),
+
+        // MARK: - Media part 1: sound, volume, camera math, wobbler DSP
+        .target(
+            name: "ReachyMiniMedia",
+            dependencies: ["ReachyMiniAssets", "ReachyMiniDaemon"]
+        ),
+        .testTarget(
+            name: "ReachyMiniMediaTests",
+            dependencies: ["ReachyMiniMedia", "ReachyMiniProtocol"],
+            resources: [
+                .copy("Resources/media_goldens.json")
+            ]
         ),
 
         .executableTarget(

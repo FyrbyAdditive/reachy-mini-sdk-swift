@@ -180,13 +180,43 @@ extension Backend {
         case .getHardwareID:
             sendResponse(["hardware_id": .null])
 
-        case .setVolume, .getVolume, .setMicrophoneVolume, .getMicrophoneVolume:
-            // Volume control lands with the media subsystem; until then,
-            // answer with upstream's "unavailable" error shape.
+        case .setVolume(let c):
+            guard let vc = volumeControl else {
+                sendResponse(volumeUnavailable(cmd.typeName))
+                return
+            }
+            let ok = vc.setOutputVolume(c.volume)
             sendResponse([
-                "error": .from("Volume control unavailable: not supported by this backend host"),
-                "command": .from(cmd.typeName),
+                "status": .from(ok ? "ok" : "error"),
+                "command": .from("set_volume"),
+                "volume": .from(ok ? c.volume : vc.getOutputVolume()),
             ])
+
+        case .getVolume:
+            guard let vc = volumeControl else {
+                sendResponse(volumeUnavailable(cmd.typeName))
+                return
+            }
+            sendResponse(["command": .from("get_volume"), "volume": .from(vc.getOutputVolume())])
+
+        case .setMicrophoneVolume(let c):
+            guard let vc = volumeControl else {
+                sendResponse(volumeUnavailable(cmd.typeName))
+                return
+            }
+            let ok = vc.setInputVolume(c.volume)
+            sendResponse([
+                "status": .from(ok ? "ok" : "error"),
+                "command": .from("set_microphone_volume"),
+                "volume": .from(ok ? c.volume : vc.getInputVolume()),
+            ])
+
+        case .getMicrophoneVolume:
+            guard let vc = volumeControl else {
+                sendResponse(volumeUnavailable(cmd.typeName))
+                return
+            }
+            sendResponse(["command": .from("get_microphone_volume"), "volume": .from(vc.getInputVolume())])
 
         case .applyAudioConfig, .readAudioParameter:
             sendResponse([
@@ -254,6 +284,13 @@ extension Backend {
             break
         }
         _ = peerID
+    }
+
+    private func volumeUnavailable(_ command: String) -> [String: JSONValue] {
+        [
+            "error": .from("Volume control unavailable: not supported by this backend host"),
+            "command": .from(command),
+        ]
     }
 
     // MARK: - Broadcast

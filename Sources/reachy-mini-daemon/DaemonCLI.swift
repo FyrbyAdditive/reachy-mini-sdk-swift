@@ -1,6 +1,7 @@
 import ArgumentParser
 import Foundation
 import ReachyMiniDaemon
+import ReachyMiniMedia
 #if HAS_MUJOCO
 import MuJoCoBackend
 #endif
@@ -30,6 +31,9 @@ struct DaemonCLI: AsyncParsableCommand {
     @Flag(name: .customLong("no-goto-sleep-on-stop"), help: "Skip the goto-sleep sequence on shutdown.")
     var noGotoSleepOnStop = false
 
+    @Flag(name: .customLong("no-media"), help: "Disable sound playback / volume control / wobbler.")
+    var noMedia = false
+
     @Option(help: "MuJoCo scene name (with --sim).")
     var scene: String = "empty"
 
@@ -44,6 +48,15 @@ struct DaemonCLI: AsyncParsableCommand {
         } else {
             backend = try MockupSimBackend()
         }
+
+        var mediaServer: MacMediaServer?
+        if !noMedia {
+            let media = MacMediaServer()
+            backend.mediaServer = media
+            backend.volumeControl = media.volumeControl
+            mediaServer = media
+        }
+        defer { _ = mediaServer }  // keep the (weakly-held) media server alive
 
         let daemon = ReachyMiniDaemon(
             backend: backend,
