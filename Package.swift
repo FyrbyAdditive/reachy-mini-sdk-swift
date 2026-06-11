@@ -52,6 +52,16 @@ let package = Package(
             name: "MotorControllerTests",
             dependencies: ["MotorController", "DynamixelTestSupport"]
         ),
+        // MARK: - Real-hardware backend (port of backend/robot/backend.py)
+        .target(
+            name: "RobotBackend",
+            dependencies: ["MotorController", "DynamixelProtocol", "RMMath", "ReachyMiniDaemon", "ReachyMiniProtocol"]
+        ),
+        .testTarget(
+            name: "RobotBackendTests",
+            dependencies: ["RobotBackend", "DynamixelTestSupport"]
+        ),
+
         .executableTarget(
             name: "reachy-mini-tools",
             dependencies: [
@@ -120,6 +130,8 @@ let package = Package(
             dependencies: [
                 "ReachyMiniDaemon",
                 "ReachyMiniMedia",
+                "RobotBackend",
+                "MotorController",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ] + (hasMuJoCo ? ["MuJoCoBackend"] : []),
             swiftSettings: hasMuJoCo ? [.define("HAS_MUJOCO")] : []

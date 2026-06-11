@@ -86,7 +86,7 @@ open class Backend: @unchecked Sendable {
     // Lifecycle flags (threading.Event equivalents).
     public let shouldStop = AtomicFlag()
     public let ready = AtomicFlag()
-    var isShuttingDown: Bool {
+    public var isShuttingDown: Bool {
         get { state.withLock { $0.isShuttingDown } }
         set { state.withLock { $0.isShuttingDown = newValue } }
     }
@@ -375,6 +375,23 @@ open class Backend: @unchecked Sendable {
     /// (the MuJoCo backend publishes the sim's site pose, like upstream).
     public func overrideCurrentHeadPose(_ pose: Matrix4) {
         state.withLock { $0.currentHeadPose = pose }
+    }
+
+    /// Whether the daemon wired the 50 Hz state publishers yet.
+    public var hasStatePublishers: Bool {
+        jointPositionsPublisher != nil && posePublisher != nil
+    }
+
+    /// Align the Cartesian target with the given pose/body yaw — used when
+    /// pinning targets before torque enable, so a later partial setTarget
+    /// can't re-arm IK against a stale pose.
+    public func alignCartesianTarget(bodyYaw: Double) {
+        state.withLock { s in
+            if let current = s.currentHeadPose {
+                s.targetHeadPose = current
+            }
+            s.targetBodyYaw = bodyYaw
+        }
     }
 
     /// Publish the 50 Hz state pair (joints + head pose) and mark ready —

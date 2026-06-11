@@ -1,7 +1,9 @@
 import ArgumentParser
 import Foundation
+import MotorController
 import ReachyMiniDaemon
 import ReachyMiniMedia
+import RobotBackend
 #if HAS_MUJOCO
 import MuJoCoBackend
 #endif
@@ -37,9 +39,29 @@ struct DaemonCLI: AsyncParsableCommand {
     @Option(help: "MuJoCo scene name (with --sim).")
     var scene: String = "empty"
 
+    @Option(name: [.customShort("p"), .customLong("serialport")],
+            help: "Serial port of the real robot (\"auto\" detects the CH343 adapter). Selects the hardware backend.")
+    var serialport: String?
+
     func run() async throws {
         let backend: Backend
-        if sim {
+        if let serialport {
+            guard !sim && !mockupSim else {
+                throw ValidationError("--serialport conflicts with --sim/--mockup")
+            }
+            let path: String
+            if serialport == "auto" {
+                let found = SerialPortDiscovery.findLitePorts()
+                guard let first = found.first else {
+                    throw ValidationError("No CH343 adapter found (VID 0x1A86 PID 0x55D3); pass -p /dev/cu.…")
+                }
+                path = first
+            } else {
+                path = serialport
+            }
+            print("connecting to robot on \(path) ...")
+            backend = try RobotBackend(serialPort: path)
+        } else if sim {
             #if HAS_MUJOCO
             backend = try MuJoCoBackend(scene: scene)
             #else
