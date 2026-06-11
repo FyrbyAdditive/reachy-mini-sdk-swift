@@ -1,64 +1,9 @@
+import DynamixelTestSupport
 import Testing
 @testable import DynamixelProtocol
 
-/// Scripted mock transport: every `write` must match the next expected frame,
-/// and queued response bytes are then made available to `readExact`.
-final class MockSerialTransport: SerialTransport {
-    struct Exchange {
-        let expectWrite: [UInt8]
-        let respond: [UInt8]
-    }
-
-    var script: [Exchange]
-    var writes: [[UInt8]] = []
-    private var pending: [UInt8] = []
-    private(set) var closed = false
-    /// Bytes preloaded as stale garbage in the input buffer (flush test).
-    var staleBytes: [UInt8] = []
-
-    init(script: [Exchange] = []) {
-        self.script = script
-    }
-
-    func write(_ bytes: [UInt8]) throws {
-        writes.append(bytes)
-        guard !script.isEmpty else { return }
-        let exchange = script.removeFirst()
-        if !exchange.expectWrite.isEmpty {
-            #expect(bytes == exchange.expectWrite, "unexpected frame written")
-        }
-        pending.append(contentsOf: exchange.respond)
-    }
-
-    func readExact(_ count: Int) throws -> [UInt8] {
-        if !staleBytes.isEmpty {
-            let n = min(count, staleBytes.count)
-            let out = Array(staleBytes.prefix(n))
-            staleBytes.removeFirst(n)
-            if n < count {
-                throw DynamixelCommunicationError.timeout
-            }
-            return out
-        }
-        guard pending.count >= count else {
-            throw DynamixelCommunicationError.timeout
-        }
-        let out = Array(pending.prefix(count))
-        pending.removeFirst(count)
-        return out
-    }
-
-    func bytesToRead() throws -> Int {
-        staleBytes.count + pending.count
-    }
-
-    func close() {
-        closed = true
-    }
-}
-
 private func statusFrame(id: UInt8, error: UInt8 = 0, params: [UInt8] = []) -> [UInt8] {
-    PacketRoundTripTests.statusFrame(id: id, error: error, params: params)
+    makeStatusFrame(id: id, error: error, params: params)
 }
 
 @Suite struct DynamixelBusTests {
@@ -68,6 +13,7 @@ private func statusFrame(id: UInt8, error: UInt8 = 0, params: [UInt8] = []) -> [
         ])
         let bus = DynamixelBus(transport: mock)
         #expect(try bus.ping(id: 11))
+        #expect(mock.mismatches.isEmpty)
     }
 
     @Test func pingTimesOutWithoutResponse() throws {
@@ -94,6 +40,7 @@ private func statusFrame(id: UInt8, error: UInt8 = 0, params: [UInt8] = []) -> [
         let pos = try XL330.readPresentPosition(bus, id: 11)
         #expect(pos == 0.0)  // 2048 counts == 0 rad
         try bus.write(XL330.goalPosition, id: 11, value: 2100)
+        #expect(mock.mismatches.isEmpty)
     }
 
     @Test func syncReadReturnsPerIDInOrder() throws {
@@ -111,6 +58,7 @@ private func statusFrame(id: UInt8, error: UInt8 = 0, params: [UInt8] = []) -> [
         #expect(positions[0] == 0.0)
         #expect(abs(positions[1] - XL330.AnglePosition.fromRaw(1502)) < 1e-15)
         #expect(abs(positions[2] - XL330.AnglePosition.fromRaw(2958)) < 1e-15)
+        #expect(mock.mismatches.isEmpty)
     }
 
     @Test func syncReadFailsIfOneMotorSilent() throws {
@@ -137,6 +85,7 @@ private func statusFrame(id: UInt8, error: UInt8 = 0, params: [UInt8] = []) -> [
         let bus = DynamixelBus(transport: mock)
         try XL330.syncWriteGoalPosition(bus, ids: ids, positions: positions)
         #expect(mock.writes.count == 1)
+        #expect(mock.mismatches.isEmpty)
     }
 
     @Test func staleInputBufferIsFlushedBeforeSend() throws {
@@ -159,5 +108,6 @@ private func statusFrame(id: UInt8, error: UInt8 = 0, params: [UInt8] = []) -> [
         let bus = DynamixelBus(transport: mock)
         try XL330.syncWriteTorqueEnable(bus, ids: allIDs, enables: allIDs.map { _ in false })
         #expect(mock.writes.count == 1)
+        #expect(mock.mismatches.isEmpty)
     }
 }

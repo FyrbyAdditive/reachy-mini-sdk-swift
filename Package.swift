@@ -34,9 +34,31 @@ let package = Package(
 
         // MARK: - Dynamixel Protocol 2.0 wire codec + XL330 (port of rustypot)
         .target(name: "DynamixelProtocol"),
+        .target(
+            name: "DynamixelTestSupport",
+            dependencies: ["DynamixelProtocol"]
+        ),
         .testTarget(
             name: "DynamixelProtocolTests",
+            dependencies: ["DynamixelProtocol", "DynamixelTestSupport"]
+        ),
+
+        // MARK: - Serial transport + 50 Hz control loop (port of rmmc)
+        .target(
+            name: "MotorController",
             dependencies: ["DynamixelProtocol"]
+        ),
+        .testTarget(
+            name: "MotorControllerTests",
+            dependencies: ["MotorController", "DynamixelTestSupport"]
+        ),
+        .executableTarget(
+            name: "reachy-mini-tools",
+            dependencies: [
+                "DynamixelProtocol",
+                "MotorController",
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+            ]
         ),
 
         // MARK: - Analytical Stewart-platform kinematics (port of rmkin)
