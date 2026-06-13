@@ -105,7 +105,10 @@ struct ReadState: ParsableCommand {
         let (bus, _) = try openBus(port: port)
         defer { bus.close() }
         let idToName = Dictionary(uniqueKeysWithValues: motorNameToID.map { ($1, $0) })
-        print(String(format: "%-14s %3s %9s %7s %6s %7s %6s", "name", "id", "pos(rad)", "raw", "V", "temp", "errors"))
+        // NB: %s in String(format:) expects a C string, not a Swift String —
+        // passing Swift Strings crashes in strlen. Use a plain tab-joined
+        // header so it lines up with the \t-separated data rows below.
+        print(["name", "id", "pos(rad)", "raw", "V", "temp", "errors"].joined(separator: "\t"))
         for id in allMotorIDs {
             do {
                 let raw = try bus.read(XL330.presentPosition, id: id)
